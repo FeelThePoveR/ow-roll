@@ -14,9 +14,10 @@ Run `docker compose up -d` to pull the latest published image and start the bot,
 and `docker compose down` to stop it. Do not commit the `.env` file. If the
 package is private, authenticate to GHCR before pulling it.
 
-After CI succeeds on a push to `main`, the container image is published to
-`ghcr.io/feelthepover/ow-roll` with `latest` and full commit SHA tags. Package
-visibility and access are controlled in GitHub Packages.
+After CI succeeds on a push to `main`, the current commit's container image is
+published to `ghcr.io/feelthepover/ow-roll` with `latest` and full commit SHA
+tags. Superseded commits are not published. Package visibility and access are
+controlled in GitHub Packages.
 
 ## Commands
 
@@ -38,4 +39,4 @@ The bundled hero list is a snapshot of the English role lists from the
 [OverFast API](https://overfast-api.tekrop.fr/). The bot also refreshes those
 lists from the API when a roll is requested, at most once per day after a
 successful refresh. If a refresh fails, the bot logs the error, uses the last
-available list, and retries on the next roll.
+available list, and retries on a later roll after an increasing, bounded delay.

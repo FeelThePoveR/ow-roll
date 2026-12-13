@@ -1,27 +1,14 @@
 import initialData from "../data/characters.json";
 
 type Role = "tank" | "damage" | "support";
-const subroles = [
-  "flanker",
-  "recon",
-  "sharpshooter",
-  "specialist",
-  "medic",
-  "survivor",
-  "tactician",
-  "bruiser",
-  "initiator",
-  "stalwart",
-] as const;
-const gamemodes = ["quickplay", "stadium"] as const;
 
 export type ApiHero = {
   key: string;
   name: string;
   portrait: string;
   role: Role;
-  subrole: (typeof subroles)[number];
-  gamemodes: (typeof gamemodes)[number][];
+  subrole: string;
+  gamemodes: string[];
 };
 
 type Hero = Pick<ApiHero, "name">;
@@ -29,9 +16,13 @@ type HeroData = Record<Role, Hero[]>;
 
 const refreshIntervalMs = 24 * 60 * 60 * 1000;
 const requestTimeoutMs = 10_000;
+const initialRetryDelayMs = 5_000;
+const maxRetryDelayMs = 5 * 60 * 1000;
 let cachedHeroes: HeroData = initialData;
 let lastSuccessfulFetch: number | undefined;
 let pendingRefresh: Promise<HeroData> | undefined;
+let retryAfter = 0;
+let consecutiveFailures = 0;
 
 function isApiHero(value: unknown, role: Role): value is ApiHero {
   return (
@@ -51,20 +42,23 @@ function isApiHero(value: unknown, role: Role): value is ApiHero {
     "role" in value &&
     value.role === role &&
     "subrole" in value &&
-    subroles.some((subrole) => subrole === value.subrole) &&
+    typeof value.subrole === "string" &&
+    value.subrole.trim().length > 0 &&
     "gamemodes" in value &&
     Array.isArray(value.gamemodes) &&
     value.gamemodes.length > 0 &&
-    value.gamemodes.every((mode: unknown) =>
-      gamemodes.some((gamemode) => gamemode === mode),
+    value.gamemodes.every(
+      (mode: unknown) => typeof mode === "string" && mode.trim().length > 0,
     )
   );
 }
 
-async function fetchRole(role: Role): Promise<ApiHero[]> {
+async function fetchRole(role: Role, signal: AbortSignal): Promise<ApiHero[]> {
   const response = await fetch(
     `https://overfast-api.tekrop.fr/heroes?role=${role}&locale=en-us`,
-    { signal: AbortSignal.timeout(requestTimeoutMs) },
+    {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(requestTimeoutMs)]),
+    },
   );
   if (!response.ok) {
     throw new Error(`Hero API returned ${response.status} for ${role}`);
@@ -82,18 +76,27 @@ async function fetchRole(role: Role): Promise<ApiHero[]> {
 }
 
 async function refreshHeroes(): Promise<HeroData> {
-  const [tank, damage, support] = await Promise.all([
-    fetchRole("tank"),
-    fetchRole("damage"),
-    fetchRole("support"),
-  ]);
-  return { tank, damage, support };
+  const controller = new AbortController();
+  const requests = [
+    fetchRole("tank", controller.signal),
+    fetchRole("damage", controller.signal),
+    fetchRole("support", controller.signal),
+  ] as const;
+  try {
+    const [tank, damage, support] = await Promise.all(requests);
+    return { tank, damage, support };
+  } catch (error) {
+    controller.abort();
+    await Promise.allSettled(requests);
+    throw error;
+  }
 }
 
 export async function getHeroData(): Promise<HeroData> {
   if (
-    lastSuccessfulFetch !== undefined &&
-    Date.now() - lastSuccessfulFetch < refreshIntervalMs
+    (lastSuccessfulFetch !== undefined &&
+      Date.now() - lastSuccessfulFetch < refreshIntervalMs) ||
+    Date.now() < retryAfter
   ) {
     return cachedHeroes;
   }
@@ -103,10 +106,22 @@ export async function getHeroData(): Promise<HeroData> {
       .then((heroes) => {
         cachedHeroes = heroes;
         lastSuccessfulFetch = Date.now();
+        consecutiveFailures = 0;
+        retryAfter = 0;
         return heroes;
       })
       .catch((error: unknown) => {
-        console.error("Failed to refresh hero data; using cached data:", error);
+        consecutiveFailures = Math.min(consecutiveFailures + 1, 7);
+        const delay = Math.min(
+          initialRetryDelayMs * 2 ** (consecutiveFailures - 1),
+          maxRetryDelayMs,
+        );
+        const retryDelay = Math.round(delay * (0.5 + Math.random() * 0.5));
+        retryAfter = Date.now() + retryDelay;
+        console.error(
+          `Failed to refresh hero data; using cached data and retrying after ${retryDelay}ms:`,
+          error,
+        );
         return cachedHeroes;
       })
       .finally(() => {

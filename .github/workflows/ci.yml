@@ -31,6 +31,9 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
+    concurrency:
+      group: publish-${{ github.repository }}
+      cancel-in-progress: false
     permissions:
       contents: read
       packages: write
@@ -45,11 +48,22 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and publish image
+      - name: Build image
         uses: docker/build-push-action@v6
         with:
           context: .
-          push: true
+          load: true
           tags: |
             ${{ steps.image.outputs.name }}:latest
             ${{ steps.image.outputs.name }}:${{ github.sha }}
+      - name: Publish image if still current
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+        run: |
+          current_sha=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [ "$current_sha" = "$GITHUB_SHA" ]; then
+            docker push "$IMAGE:$GITHUB_SHA"
+            docker push "$IMAGE:latest"
+          else
+            echo "Skipping outdated commit $GITHUB_SHA; main is at $current_sha"
+          fi
