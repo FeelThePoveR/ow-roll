@@ -1,14 +1,10 @@
 services:
   ow-roll:
-    image: ow-roll:latest
-    container_name: ow-roll
     build:
       context: .
       dockerfile: Dockerfile
-    env_file:
-      - path: .env
-        required: false
+    image: ow-roll:latest
     environment:
-      DISCORD_TOKEN: ${DISCORD_TOKEN}
-      CLIENT_ID: ${CLIENT_ID}
+      DISCORD_TOKEN: ${DISCORD_TOKEN:?Set DISCORD_TOKEN in the environment or .env file}
+      CLIENT_ID: ${CLIENT_ID:?Set CLIENT_ID in the environment or .env file}
     restart: unless-stopped

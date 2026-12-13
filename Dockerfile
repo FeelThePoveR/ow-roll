@@ -1,30 +1,30 @@
-FROM node:20-slim AS base
+FROM node:24-slim AS base
 
-# Install dependencies
 FROM base AS dependencies
 
 WORKDIR /usr/app
 
-COPY package.json .
+COPY package.json package-lock.json ./
 
-RUN npm install --omit=dev
-RUN cp -R node_modules /usr/app/prod_node_modules
+RUN npm ci
 
 FROM dependencies AS builder
 
-COPY . .
+COPY tsconfig.json ./
+COPY src ./src
 
-# Run tsc build
-RUN npm install typescript@7.0.2 -g
 RUN npm run build
+RUN npm prune --omit=dev
 
-# Only keep what's necessary to run
 FROM base AS runner
 
+ENV NODE_ENV=production
 WORKDIR /usr/app
 
 COPY --from=builder /usr/app/dist ./dist
-COPY --from=dependencies /usr/app/prod_node_modules node_modules
+COPY --from=builder /usr/app/node_modules ./node_modules
 COPY --from=builder /usr/app/package.json ./package.json
 
-CMD ["npm", "start"]
+USER node
+
+CMD ["node", "dist/Bot.js"]
