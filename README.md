@@ -22,7 +22,8 @@ visibility and access are controlled in GitHub Packages.
 
 Use Node.js 24 and run `npm ci` followed by `npm run build`. Set the same
 environment variables and run `npm start` to start the compiled bot, or
-`npm run dev` for development.
+`npm run dev` for development. Run `npm run format` to format the project with
+Prettier.
 
 The bundled hero list is a snapshot of the English role lists from the
 [OverFast API](https://overfast-api.tekrop.fr/). The bot also refreshes those
