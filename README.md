@@ -23,6 +23,9 @@ visibility and access are controlled in GitHub Packages.
 Use `/roll` to roll a hero from each role for each comma-separated name. Use
 `/roll-tank`, `/roll-damage`, or `/roll-support` to roll only that role.
 Heroes are unique within each role for a given roll.
+Provide non-empty names for up to 6 players with `/roll` or 12 players with a
+single-role command. The number of players also cannot exceed the available
+heroes in the selected role.
 
 ## Development
 
@@ -33,4 +36,6 @@ Prettier and `npm test` to build and run the tests.
 
 The bundled hero list is a snapshot of the English role lists from the
 [OverFast API](https://overfast-api.tekrop.fr/). The bot also refreshes those
-lists from the API when a roll is requested, at most once per day.
+lists from the API when a roll is requested, at most once per day after a
+successful refresh. If a refresh fails, the bot logs the error, uses the last
+available list, and retries on the next roll.

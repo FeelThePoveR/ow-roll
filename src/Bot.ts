@@ -58,10 +58,17 @@ client.on("interactionCreate", async (interaction) => {
       await Roll.execute(interaction);
     } catch (error) {
       console.error(error);
-      await interaction.reply({
-        content: "There was an error while executing this command!",
-        ephemeral: true,
-      });
+      if (interaction.deferred || interaction.replied) {
+        await interaction.editReply({
+          content: "There was an error while executing this command!",
+          embeds: [],
+        });
+      } else {
+        await interaction.reply({
+          content: "There was an error while executing this command!",
+          ephemeral: true,
+        });
+      }
     }
   }
 });
