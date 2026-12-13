@@ -1,6 +1,7 @@
 import { Client, Events, GatewayIntentBits, Routes } from "discord.js";
 import { REST } from "@discordjs/rest";
 import Roll from "./commands/Roll";
+import { retryCommandRegistration } from "./services/commandRegistration";
 import * as dotenv from "dotenv";
 dotenv.config();
 
@@ -25,20 +26,29 @@ const rest = new REST({ version: "10" }).setToken(TOKEN);
 
 async function registerGuildCommands(guildId: string) {
   const commands = Roll.data.map((command) => command.toJSON());
-  await rest.put(Routes.applicationGuildCommands(CLIENT_ID, guildId), {
-    body: commands,
-  });
+  await retryCommandRegistration(guildId, () =>
+    rest.put(Routes.applicationGuildCommands(CLIENT_ID, guildId), {
+      body: commands,
+    }),
+  );
 }
 
 async function registerAllGuildCommands() {
-  for (const guild of client.guilds.cache.values()) {
-    try {
-      await registerGuildCommands(guild.id);
-      console.log(`Registered commands for guild: ${guild.name} (${guild.id})`);
-    } catch (err) {
-      console.log(`Failed to register commands for guild ${guild.id}:`, err);
-    }
-  }
+  await Promise.all(
+    Array.from(client.guilds.cache.values(), async (guild) => {
+      try {
+        await registerGuildCommands(guild.id);
+        console.log(
+          `Registered commands for guild: ${guild.name} (${guild.id})`,
+        );
+      } catch (err) {
+        console.error(
+          `Failed to register commands for guild ${guild.id}:`,
+          err,
+        );
+      }
+    }),
+  );
 }
 
 client.once(Events.ClientReady, async (c) => {
@@ -54,7 +64,10 @@ client.on(Events.GuildCreate, async (guild) => {
       `Registered commands for new guild: ${guild.name} (${guild.id})`,
     );
   } catch (err) {
-    console.log(`Failed to register commands for new guild ${guild.id}:`, err);
+    console.error(
+      `Failed to register commands for new guild ${guild.id}:`,
+      err,
+    );
   }
 });
 
@@ -66,16 +79,20 @@ client.on("interactionCreate", async (interaction) => {
       await Roll.execute(interaction);
     } catch (error) {
       console.error(error);
-      if (interaction.deferred || interaction.replied) {
-        await interaction.editReply({
-          content: "There was an error while executing this command!",
-          embeds: [],
-        });
-      } else {
-        await interaction.reply({
-          content: "There was an error while executing this command!",
-          ephemeral: true,
-        });
+      try {
+        if (interaction.deferred || interaction.replied) {
+          await interaction.editReply({
+            content: "There was an error while executing this command!",
+            embeds: [],
+          });
+        } else {
+          await interaction.reply({
+            content: "There was an error while executing this command!",
+            ephemeral: true,
+          });
+        }
+      } catch (replyError) {
+        console.error("Failed to send command error response:", replyError);
       }
     }
   }

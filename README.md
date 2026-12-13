@@ -14,10 +14,13 @@ Run `docker compose up -d` to pull the latest published image and start the bot,
 and `docker compose down` to stop it. Do not commit the `.env` file. If the
 package is private, authenticate to GHCR before pulling it.
 
-After CI succeeds on a push to `main`, the current commit's container image is
-published to `ghcr.io/feelthepover/ow-roll` with `latest` and full commit SHA
-tags. Superseded commits are not published. Package visibility and access are
-controlled in GitHub Packages.
+After CI succeeds on a push to `main`, the workflow checks whether the commit is
+still current before publishing its image to `ghcr.io/feelthepover/ow-roll`
+with `latest` and full commit SHA tags. The `latest` tag is the most recently
+published image, not necessarily the current `main`: the branch can advance
+during publication or a newer build can fail. Pin a published commit SHA tag
+to identify its source commit, or an image digest for an immutable deployment.
+Package visibility and access are controlled in GitHub Packages.
 
 ## Commands
 
@@ -27,6 +30,8 @@ Heroes are unique within each role for a given roll.
 Provide non-empty names for up to 6 players with `/roll` or 12 players with a
 single-role command. The number of players also cannot exceed the available
 heroes in the selected role.
+Command registration retries transient failures a bounded number of times;
+permanent failures and exhausted retries are logged.
 
 ## Development
 
