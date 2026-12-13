@@ -8,7 +8,9 @@
     "test": "npm run build && node --test test/*.test.cjs",
     "start": "node dist/Bot.js",
     "dev": "tsx src/Bot.ts",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check:heroes": "npm run build && node scripts/check-heroes.cjs"
   },
   "keywords": [],
   "author": "",

@@ -1,16 +1,24 @@
-import { Client, Events, Routes } from "discord.js";
+import { Client, Events, GatewayIntentBits, Routes } from "discord.js";
 import { REST } from "@discordjs/rest";
 import Roll from "./commands/Roll";
 import * as dotenv from "dotenv";
 dotenv.config();
 
-const TOKEN = process.env.DISCORD_TOKEN as string;
-const CLIENT_ID = process.env.CLIENT_ID as string;
+function requireEnv(name: "DISCORD_TOKEN" | "CLIENT_ID"): string {
+  const value = process.env[name];
+  if (!value?.trim()) {
+    throw new Error(`Missing required environment variable: ${name}`);
+  }
+  return value;
+}
+
+const TOKEN = requireEnv("DISCORD_TOKEN");
+const CLIENT_ID = requireEnv("CLIENT_ID");
 
 console.log("Bot is starting...");
 
 const client = new Client({
-  intents: [],
+  intents: [GatewayIntentBits.Guilds],
 });
 
 const rest = new REST({ version: "10" }).setToken(TOKEN);

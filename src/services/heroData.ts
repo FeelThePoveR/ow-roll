@@ -75,7 +75,7 @@ async function fetchRole(role: Role, signal: AbortSignal): Promise<ApiHero[]> {
   return heroes;
 }
 
-async function refreshHeroes(): Promise<HeroData> {
+export async function fetchLatestHeroData(): Promise<HeroData> {
   const controller = new AbortController();
   const requests = [
     fetchRole("tank", controller.signal),
@@ -102,7 +102,7 @@ export async function getHeroData(): Promise<HeroData> {
   }
 
   if (!pendingRefresh) {
-    pendingRefresh = refreshHeroes()
+    pendingRefresh = fetchLatestHeroData()
       .then((heroes) => {
         cachedHeroes = heroes;
         lastSuccessfulFetch = Date.now();
