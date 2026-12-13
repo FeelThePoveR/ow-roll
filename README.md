@@ -10,8 +10,13 @@ DISCORD_TOKEN=your-bot-token
 CLIENT_ID=your-discord-application-id
 ```
 
-Run `docker compose up --build -d` to start the bot and `docker compose down`
-to stop it. Do not commit the `.env` file.
+Run `docker compose up -d` to pull the latest published image and start the bot,
+and `docker compose down` to stop it. Do not commit the `.env` file. If the
+package is private, authenticate to GHCR before pulling it.
+
+After CI succeeds on a push to `main`, the container image is published to
+`ghcr.io/feelthepover/ow-roll` with `latest` and full commit SHA tags. Package
+visibility and access are controlled in GitHub Packages.
 
 ## Development
 
