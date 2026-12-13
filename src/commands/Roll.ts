@@ -1,30 +1,8 @@
-import { SlashCommandBuilder, EmbedBuilder } from "@discordjs/builders";
+import { EmbedBuilder } from "@discordjs/builders";
 import { ChatInputCommandInteraction } from "discord.js";
 import characterData from "../data/characters.json";
 import Chance from "chance";
-
-const commands = [
-  {
-    name: "roll",
-    description: "Roll for your next OW characters",
-    roles: ["tank", "damage", "support"],
-  },
-  {
-    name: "roll-tank",
-    description: "Roll for your next tank characters",
-    roles: ["tank"],
-  },
-  {
-    name: "roll-damage",
-    description: "Roll for your next damage characters",
-    roles: ["damage"],
-  },
-  {
-    name: "roll-support",
-    description: "Roll for your next support characters",
-    roles: ["support"],
-  },
-] as const;
+import { commands, commandData } from "./rollConfig";
 
 let damageCharacters = characterData.damage;
 let supportCharacters = characterData.support;
@@ -37,19 +15,7 @@ const msPerDay = 8.64e7;
 let lastFetchDate: Date;
 
 const Roll = {
-  data: commands.map((command) =>
-    new SlashCommandBuilder()
-      .setName(command.name)
-      .setDescription(command.description)
-      .addStringOption((option) =>
-        option
-          .setName("names")
-          .setDescription(
-            "Name of people that you want to roll characters for (split by a ',')",
-          )
-          .setRequired(true),
-      ),
-  ),
+  data: commandData,
   async execute(interaction: ChatInputCommandInteraction) {
     const command = commands.find(
       (command) => command.name === interaction.commandName,
