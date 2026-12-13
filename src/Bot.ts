@@ -16,7 +16,7 @@ const client = new Client({
 const rest = new REST({ version: "10" }).setToken(TOKEN);
 
 async function registerGuildCommands(guildId: string) {
-  const commands = [Roll.data.toJSON()];
+  const commands = Roll.data.map((command) => command.toJSON());
   await rest.put(Routes.applicationGuildCommands(CLIENT_ID, guildId), {
     body: commands,
   });
@@ -51,9 +51,9 @@ client.on(Events.GuildCreate, async (guild) => {
 });
 
 client.on("interactionCreate", async (interaction) => {
-  if (!interaction.isCommand()) return;
+  if (!interaction.isChatInputCommand()) return;
 
-  if (interaction.commandName === "roll") {
+  if (Roll.data.some((command) => command.name === interaction.commandName)) {
     try {
       await Roll.execute(interaction);
     } catch (error) {

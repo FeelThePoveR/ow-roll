@@ -18,12 +18,18 @@ After CI succeeds on a push to `main`, the container image is published to
 `ghcr.io/feelthepover/ow-roll` with `latest` and full commit SHA tags. Package
 visibility and access are controlled in GitHub Packages.
 
+## Commands
+
+Use `/roll` to roll a hero from each role for each comma-separated name. Use
+`/roll-tank`, `/roll-damage`, or `/roll-support` to roll only that role.
+Heroes are unique within each role for a given roll.
+
 ## Development
 
 Use Node.js 24 and run `npm ci` followed by `npm run build`. Set the same
 environment variables and run `npm start` to start the compiled bot, or
 `npm run dev` for development. Run `npm run format` to format the project with
-Prettier.
+Prettier and `npm test` to build and run the tests.
 
 The bundled hero list is a snapshot of the English role lists from the
 [OverFast API](https://overfast-api.tekrop.fr/). The bot also refreshes those

@@ -1,6 +1,30 @@
 import { SlashCommandBuilder, EmbedBuilder } from "@discordjs/builders";
+import { ChatInputCommandInteraction } from "discord.js";
 import characterData from "../data/characters.json";
 import Chance from "chance";
+
+const commands = [
+  {
+    name: "roll",
+    description: "Roll for your next OW characters",
+    roles: ["tank", "damage", "support"],
+  },
+  {
+    name: "roll-tank",
+    description: "Roll for your next tank characters",
+    roles: ["tank"],
+  },
+  {
+    name: "roll-damage",
+    description: "Roll for your next damage characters",
+    roles: ["damage"],
+  },
+  {
+    name: "roll-support",
+    description: "Roll for your next support characters",
+    roles: ["support"],
+  },
+] as const;
 
 let damageCharacters = characterData.damage;
 let supportCharacters = characterData.support;
@@ -13,19 +37,27 @@ const msPerDay = 8.64e7;
 let lastFetchDate: Date;
 
 const Roll = {
-  data: new SlashCommandBuilder()
-    .setName("roll")
-    .setDescription("Roll for your next OW characters")
-    .addStringOption((option) =>
-      option
-        .setName("names")
-        .setDescription(
-          "Name of people that you want to roll characters for (split by a ',')",
-        )
-        .setRequired(true),
-    ),
-  async execute(interaction: any) {
-    const namesString = interaction.options.getString("names");
+  data: commands.map((command) =>
+    new SlashCommandBuilder()
+      .setName(command.name)
+      .setDescription(command.description)
+      .addStringOption((option) =>
+        option
+          .setName("names")
+          .setDescription(
+            "Name of people that you want to roll characters for (split by a ',')",
+          )
+          .setRequired(true),
+      ),
+  ),
+  async execute(interaction: ChatInputCommandInteraction) {
+    const command = commands.find(
+      (command) => command.name === interaction.commandName,
+    );
+    if (!command)
+      throw new Error(`Unknown roll command: ${interaction.commandName}`);
+
+    const namesString = interaction.options.getString("names", true);
 
     const tempNamesList = namesString.split(",");
 
@@ -48,18 +80,18 @@ const Roll = {
       await fetchCharacterData();
     }
 
-    const tankRolls = chance.unique(chance.natural, namesList.length, {
-      min: 0,
-      max: tankCharacters.length - 1,
-    });
-    const dmgRolls = chance.unique(chance.natural, namesList.length, {
-      min: 0,
-      max: damageCharacters.length - 1,
-    });
-    const suppRolls = chance.unique(chance.natural, namesList.length, {
-      min: 0,
-      max: supportCharacters.length - 1,
-    });
+    const roles = {
+      tank: { name: "Tank", characters: tankCharacters },
+      damage: { name: "Damage", characters: damageCharacters },
+      support: { name: "Support", characters: supportCharacters },
+    };
+    const rolls = command.roles.map((role) => ({
+      ...roles[role],
+      indices: chance.unique(chance.natural, namesList.length, {
+        min: 0,
+        max: roles[role].characters.length - 1,
+      }),
+    }));
 
     let fields = [] as any[];
 
@@ -76,21 +108,13 @@ const Roll = {
           "```",
       });
 
-      fields.push({
-        name: "Tank",
-        value: tankCharacters[tankRolls[i]].name,
-        inline: true,
-      });
-      fields.push({
-        name: "Damage",
-        value: damageCharacters[dmgRolls[i]].name,
-        inline: true,
-      });
-      fields.push({
-        name: "Support",
-        value: supportCharacters[suppRolls[i]].name,
-        inline: true,
-      });
+      for (const roll of rolls) {
+        fields.push({
+          name: roll.name,
+          value: roll.characters[roll.indices[i]].name,
+          inline: true,
+        });
+      }
     }
 
     const embed = new EmbedBuilder().setColor(0x0099ff).addFields(fields);
